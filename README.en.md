@@ -12,7 +12,7 @@ This project adds authenticator apps, passkeys, and recovery codes to an existin
 Use Node.js 22 or newer with npm in a server environment. Run the following command in the target application.
 
 ```sh
-npm install github:matin-lauds/Vesper-Auth
+npm install github:matin-lauds/TOTP-Passkey-Auth
 ```
 
 For a local copy, use `npm install /path/to/TOTP-Passkey-Auth`. To run the example directly in this repository, run `npm ci` at the root first. CommonJS callers can use `require('totp-passkey-auth/totp')`.
@@ -99,7 +99,7 @@ From the target project root, use **one** of the following commands to install t
 **Bash**
 
 ```bash
-git clone https://github.com/matin-lauds/Vesper-Auth.git TOTP-Passkey-Auth
+git clone https://github.com/matin-lauds/TOTP-Passkey-Auth.git
 mkdir -p .agents/skills
 cp -R TOTP-Passkey-Auth/totp-passkey-auth .agents/skills/
 ```
@@ -107,7 +107,7 @@ cp -R TOTP-Passkey-Auth/totp-passkey-auth .agents/skills/
 **PowerShell**
 
 ```powershell
-git clone https://github.com/matin-lauds/Vesper-Auth.git TOTP-Passkey-Auth
+git clone https://github.com/matin-lauds/TOTP-Passkey-Auth.git
 New-Item -ItemType Directory -Force .agents/skills | Out-Null
 Copy-Item -Recurse TOTP-Passkey-Auth/totp-passkey-auth .agents/skills/
 ```
