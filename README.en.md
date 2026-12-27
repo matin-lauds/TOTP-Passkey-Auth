@@ -1,8 +1,6 @@
 # TOTP & Passkey Auth
 
-[简体中文](README.md) · **English**
-
-Add authenticator apps, passkeys and recovery codes to an existing account system. This repository includes two Node.js server modules, an [Agent Skill](totp-passkey-auth/SKILL.md), a [runtime guide](totp-passkey-auth/references/runtime.md) and tests using synthetic credentials.
+This project adds authenticator apps, passkeys, and recovery codes to an existing account system. It includes two Node.js server modules, an [Agent Skill](totp-passkey-auth/SKILL.md), a [runtime guide](totp-passkey-auth/references/runtime.md), and tests using synthetic credentials.
 
 | Import | Module responsibilities | Application responsibilities |
 | --- | --- | --- |
