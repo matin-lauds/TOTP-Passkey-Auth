@@ -23,6 +23,6 @@ Run isolated development/synthetic tests. Do not use real accounts or secrets. A
 - No seeds, full recovery codes, keys or sensitive tokens appear in logs, analytics, frontend storage, API lists or error messages.
 
 ## Included reference tests
-From the skill directory:
-`node --test assets/totp.test.cjs`
-`npm install @simplewebauthn/server@14.2.1` in an isolated test project, copy both passkey-adapter*.mjs files into that project, then run `node --test passkey-adapter.test.mjs`. This synthetic ES256 test verifies registration, valid assertion, wrong challenge, wrong origin and tampered signature. It does not replace database concurrency or real-browser testing.
+Use Node.js 22 or newer. In a repository checkout run `npm ci` and `npm test` from the root. For a skill-only installation, run `node --test assets/totp.test.cjs` from the directory containing this skill's SKILL.md. To test passkeys independently, copy both `assets/passkey-adapter*.mjs` files into an isolated test project, install `@simplewebauthn/server@14.2.1` there and run `node --test passkey-adapter.test.mjs`.
+
+Synthetic ES256 checks include registration, signed assertions, account-bound and discoverable options, invalid challenges, embedded contexts, unexpected origins, mismatched IDs, counters and tampered signatures. Test database concurrency and real browsers separately.

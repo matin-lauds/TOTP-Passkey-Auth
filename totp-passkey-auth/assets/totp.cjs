@@ -12,8 +12,8 @@ function encodeBase32(bytes) {
   return out;
 }
 function decodeBase32(seed) {
-  const s = String(seed || '').toUpperCase();
-  if (!/^[A-Z2-7]+$/.test(s)) throw new Error('Invalid seed');
+  if (typeof seed !== 'string' || !/^[A-Za-z2-7]+$/.test(seed)) throw new Error('Invalid seed');
+  const s = seed.toUpperCase();
   let x = 0, bits = 0; const out = [];
   for (const char of s) {
     x = (x << 5) | B32.indexOf(char); bits += 5;
@@ -46,8 +46,8 @@ function verifyTotp({seed, code, lastStep = -1, nowMs = Date.now(), window = 1})
 }
 function otpAuthUri({seed,issuer,account}) {
   decodeBase32(seed);
-  if (!issuer || !account || String(issuer).includes(':') || String(account).includes(':')) throw new Error('Invalid issuer or account');
-  return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${encodeURIComponent(seed)}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
+  if (![issuer, account].every(x => typeof x === 'string' && x.trim() && !/[:\r\n]/.test(x))) throw new Error('Invalid issuer or account');
+  return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${seed.toUpperCase()}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }
 function assertKey(key) { if (!Buffer.isBuffer(key) || key.length !== 32) throw new Error('Dedicated 32-byte key required'); }
 function aad(context) { if (typeof context !== 'string' || !context) throw new Error('Credential context required'); return Buffer.from('totp-v1:'+context); }
@@ -76,7 +76,8 @@ function generateRecoveryCodes(count=8) {
 }
 function hashRecoveryCode(owner,raw,key) {
   assertKey(key);if(typeof owner!=='string'||!owner)throw new Error('Owner required');
-  const s=String(raw||'').toUpperCase().replace(/[\s-]/g,'');
+  if (typeof raw !== 'string' || !/^[A-Za-z2-9\s-]+$/.test(raw)) return null;
+  const s=raw.toUpperCase().replace(/[\s-]/g,'');
   if(s.length!==16||[...s].some(ch=>!RECOVERY.includes(ch))) return null;
   return crypto.createHmac('sha256',key).update(JSON.stringify(['recovery-v1',owner,s])).digest('hex');
 }

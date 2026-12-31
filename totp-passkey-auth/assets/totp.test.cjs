@@ -1,6 +1,17 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'), crypto=require('node:crypto');
 const t=require('./totp.cjs');
 const seed=t.encodeBase32(Buffer.from('12345678901234567890'));
+test('enrollment and recovery require string inputs and canonical seed output',()=>{
+  const issuer='Example & Co', account='a+b@example.test';
+  const uri=new URL(t.otpAuthUri({seed:seed.toLowerCase(),issuer,account}));
+  assert.equal(uri.searchParams.get('secret'),seed);
+  assert.equal(uri.searchParams.get('issuer'),issuer);
+  assert.equal(decodeURIComponent(uri.pathname),'/'+issuer+':'+account);
+  assert.throws(()=>t.otpAuthUri({seed,issuer,account:'  '}));
+  assert.throws(()=>t.decodeBase32([seed]));
+  const key=crypto.randomBytes(32);
+  assert.equal(t.hashRecoveryCode('owner',t.generateRecoveryCodes(1),key),null);
+});
 test('RFC 6238 SHA1 values reduced to six digits and replay window',()=>{
   const known=[[59,'287082'],[1111111109,'081804'],[1111111111,'050471'],[1234567890,'005924'],[2000000000,'279037'],[20000000000,'353130']];
   for(const [time,code] of known) {const step=Math.floor(time/30);assert.equal(t.hotp(seed,step),code);assert.deepEqual(t.verifyTotp({seed,code,nowMs:time*1000,lastStep:step-1,window:0}),{valid:true,step});assert.equal(t.verifyTotp({seed,code,nowMs:time*1000,lastStep:step,window:0}).valid,false);}

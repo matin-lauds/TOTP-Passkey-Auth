@@ -1,13 +1,49 @@
 # TOTP & Passkey Auth
 
-This project adds authenticator apps, passkeys, and recovery codes to an existing account system. It includes two Node.js server modules, an [Agent Skill](totp-passkey-auth/SKILL.md), a [runtime guide](totp-passkey-auth/references/runtime.md), and tests using synthetic credentials.
+Use this Agent Skill to add authenticator apps, passkeys or recovery codes to an existing sign-in flow. It helps an agent trace each challenge from enrollment to session issuance and identify which checks belong in your database.
+
+[Skill instructions](totp-passkey-auth/SKILL.md) · [Visual reference](#visual-reference) · [Noncommercial license](#license)
+
+## Install the skill
+
+From the target project, use the [Skills CLI](https://github.com/vercel-labs/skills) with Node.js 22.20 or newer. Choose your agent when prompted.
+
+```sh
+npx skills add matin-lauds/TOTP-Passkey-Auth --skill totp-passkey-auth
+```
+
+For a specific agent, append `-a codex` or `-a claude-code`. To install manually, copy the whole [`totp-passkey-auth/`](totp-passkey-auth/) folder. Check for `.agents/skills/totp-passkey-auth/SKILL.md` in Codex or `.claude/skills/totp-passkey-auth/SKILL.md` in Claude Code. Other [compatible agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) may use a different directory.
+
+The optional Node.js package below is separate from the skill installation. If your assistant can read local files but has no skill installer, ask it to read [SKILL.md](totp-passkey-auth/SKILL.md) and follow the linked references for your task.
+
+## Try it
+
+In Codex, try the following prompt. In Claude Code, start it with `/totp-passkey-auth` instead.
+
+> $totp-passkey-auth Review our passkey sign-in and TOTP fallback. Show where a challenge is consumed, then add a test for two requests using the same code.
+
+Look for a map of the challenge and session checks, a replay test and a list of any steps that still need a browser or database.
+
+## Visual reference
+
+![Account settings showing authenticator status, one passkey and the number of unused recovery codes](totp-passkey-auth/references/preview.png)
+
+Open [`totp-passkey-auth/assets/preview.html`](totp-passkey-auth/assets/preview.html) from a local checkout. The read-only view shows factor status and recovery-code counts. No credentials are created.
+
+### Typography
+
+The preview uses 15px body, 31px page title, 16px section titles and 13px supporting labels. The font stack is `"Times New Roman", "Skill Tinos", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif`.
+
+The [local stylesheet](totp-passkey-auth/assets/fonts/tinos.css) maps the bundled Latin Tinos Regular to 400 and Bold to 600–700. Keep the `fonts/` directory intact. Other families use the fonts available on the device.
+
+## Reference implementation
 
 | Import | Module responsibilities | Application responsibilities |
 | --- | --- | --- |
 | [`totp-passkey-auth/totp`](totp-passkey-auth/assets/totp.cjs) | Generate seeds and enrollment URIs, encrypt seeds, verify six-digit codes and generate account-bound recovery digests | Protect keys, store credentials, advance accepted steps atomically and limit attempts |
 | [`totp-passkey-auth/passkey`](totp-passkey-auth/assets/passkey-adapter.mjs) | Use `@simplewebauthn/server` to generate WebAuthn options and verify registration responses and authentication assertions | Handle browser ceremonies, store and consume challenges, verify credential ownership, update counters and issue sessions |
 
-## Install and try it
+## Run the server modules
 
 Use Node.js 22 or newer with npm in a server environment. Run the following command in the target application.
 
@@ -78,10 +114,10 @@ Set the relying party ID `rpID`, display name `rpName` and exact HTTPS `origins`
 | --- | --- | --- |
 | Begin registration | `registrationOptions({ userHandle, userName, displayName })` | Supply a stable 1–64 byte `Uint8Array` as `userHandle`. Bind the challenge to account, session, purpose and expiry. |
 | Verify registration | `verifyRegistration(response, expectedChallenge)` | Atomically claim the unused server challenge. Persist the ID, public key and counter from `registrationInfo.credential` against the verified owner. |
-| Begin sign-in | `authenticationOptions(allowCredentials)` | Omit the argument for discoverable sign-in. For account-bound sign-in, pass descriptors for that account’s enabled credentials only. |
-| Verify sign-in | `verifyAuthentication(response, expectedChallenge, credential)` | Look up the enabled credential by ID, verify ownership and consume the challenge. Persist `authenticationInfo.newCounter` and related metadata on success. |
+| Begin sign-in | `authenticationOptions(allowCredentials)` | Omit the argument for discoverable sign-in. For account-bound sign-in, pass a nonempty array of enabled descriptors. If none exist, offer another approved method. The adapter rejects an empty list. |
+| Verify sign-in | `verifyAuthentication(response, expectedChallenge, credential)` | Look up the enabled credential by ID, check ownership and the user handle, then consume the challenge. Persist `authenticationInfo.newCounter` and related metadata on success. |
 
-All four methods are asynchronous. Registration requires a discoverable credential. Both ceremonies require user verification. The browser handles authenticator interaction. The server receives a credential response without private keys or biometric data. Grant session privileges only after persistence succeeds and any additional factors are satisfied. See the [WebAuthn guide](totp-passkey-auth/references/passkeys.md).
+This adapter accepts same-origin ceremonies only. It rejects cross-origin client data and mismatched credential IDs. All four methods are asynchronous. Registration requires a discoverable credential. Both ceremonies require user verification. The browser handles authenticator interaction. The server receives a credential response without private keys or biometric data. Grant session privileges only after persistence succeeds and any additional factors are satisfied. See the [WebAuthn guide](totp-passkey-auth/references/passkeys.md).
 
 ## Recovery and credential lifecycle
 
@@ -92,40 +128,16 @@ All four methods are asynchronous. Registration requires a discoverable credenti
 
 See [credential storage, recovery and session gates](totp-passkey-auth/references/lifecycle.md).
 
-## Use with a coding agent
-
-From the target project root, use **one** of the following commands to install the [Agent Skill](totp-passkey-auth/SKILL.md). If you already have a clone, skip the clone command and adjust the source path.
-
-**Bash**
-
-```bash
-git clone https://github.com/matin-lauds/TOTP-Passkey-Auth.git
-mkdir -p .agents/skills
-cp -R TOTP-Passkey-Auth/totp-passkey-auth .agents/skills/
-```
-
-**PowerShell**
-
-```powershell
-git clone https://github.com/matin-lauds/TOTP-Passkey-Auth.git
-New-Item -ItemType Directory -Force .agents/skills | Out-Null
-Copy-Item -Recurse TOTP-Passkey-Auth/totp-passkey-auth .agents/skills/
-```
-
-The installed path should be `.agents/skills/totp-passkey-auth/SKILL.md`. For all projects, copy the same inner directory to `~/.agents/skills/`. Other compatible agents can import that directory. In Codex, try the following request.
-
-> $totp-passkey-auth Review authenticator and passkey enrollment using our existing accounts and sessions. Add tests for concurrent replay, expired challenges, revoked credentials and failed recovery.
-
 ## Run the tests
 
-From the repository root, run the following commands.
+For a skill-only copy, see [standalone tests](totp-passkey-auth/references/verification.md#included-reference-tests). The TOTP helper uses Node built-ins. The passkey adapter needs `@simplewebauthn/server@14.2.1`. In a checkout, use the repository root.
 
 ```sh
 npm ci
 npm test
 ```
 
-The [TOTP tests](totp-passkey-auth/assets/totp.test.cjs) and [passkey tests](totp-passkey-auth/assets/passkey-adapter.test.mjs) include five cases covering RFC-derived values, replay rejection, encryption context and tampering, account-bound recovery digests, synthetic ES256 registration and assertions, and invalid challenges, origins, signatures and RP settings. Follow the [verification checklist](totp-passkey-auth/references/verification.md) for real browsers, authenticators, database races and session enforcement.
+The [TOTP tests](totp-passkey-auth/assets/totp.test.cjs) and [passkey tests](totp-passkey-auth/assets/passkey-adapter.test.mjs) cover RFC-derived values, replay rejection, encryption context and tampering, account-bound recovery digests, synthetic ES256 registration and assertions, and invalid challenges, origins, signatures and RP settings. Follow the [verification checklist](totp-passkey-auth/references/verification.md) for real browsers, authenticators, database races and session enforcement.
 
 ## Standards and dependencies
 
@@ -136,4 +148,8 @@ The [TOTP tests](totp-passkey-auth/assets/totp.test.cjs) and [passkey tests](tot
 
 ## License
 
-[MIT](LICENSE). Third-party dependencies retain their respective licenses.
+[Noncommercial License 1.0](LICENSE) · Copyright © 2026 Amireux ([@matin-lauds](https://github.com/matin-lauds)).
+
+You may install, use, adapt and share this version for noncommercial purposes under the license. **Commercial use requires prior written permission.** Contact [@matin-lauds](https://github.com/matin-lauds) with the intended use, distribution and duration. Earlier versions retain their original terms.
+
+The bundled [Tinos](https://fontsource.org/fonts/tinos) files from `@fontsource/tinos` 6.0.2 retain their separate [SIL Open Font License 1.1](totp-passkey-auth/assets/fonts/OFL.txt).

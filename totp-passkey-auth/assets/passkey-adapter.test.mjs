@@ -22,7 +22,9 @@ function cbor(x) {
 function client(type,challenge,from=origin){return Buffer.from(JSON.stringify({type,challenge,origin:from,crossOrigin:false}));}
 function data(flags,counter){const b=Buffer.alloc(37);hash(rpID).copy(b);b[32]=flags;b.writeUInt32BE(counter,33);return b;}
 test('synthetic ES256 passkey registration and signed assertion',async()=>{
-  const a=createPasskeyAdapter({rpID,rpName:'Synthetic',origins:[origin]});
+  const origins=[origin];
+  const a=createPasskeyAdapter({rpID,rpName:'Synthetic',origins});
+  origins.push('https://other.example.test');
   const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
   const jwk=publicKey.export({format:'jwk'});
   const id=randomBytes(32),id64=b64(id),handle=randomBytes(16);
@@ -34,12 +36,22 @@ test('synthetic ES256 passkey registration and signed assertion',async()=>{
   const registration={id:id64,rawId:id64,type:'public-key',clientExtensionResults:{},response:{attestationObject:b64(att),clientDataJSON:b64(client('webauthn.create',opts.challenge)),transports:['internal']}};
   const info=await a.verifyRegistration(registration,opts.challenge);
   assert.equal(info.credential.id,id64);
-  await assert.rejects(a.verifyRegistration(registration,b64(randomBytes(32))));
+  await assert.rejects(a.verifyRegistration(registration,b64(randomBytes(32))),{
+    message:'Passkey verification rejected'
+  });
+  const other=b64(randomBytes(32));
+  await assert.rejects(a.verifyRegistration({...registration,id:other,rawId:other},opts.challenge));
+  const withClient=bytes=>({...registration,response:{...registration.response,clientDataJSON:b64(bytes)}});
+  await assert.rejects(a.verifyRegistration(withClient(client('webauthn.create',opts.challenge,origins[1])),opts.challenge));
+  const embedded=Buffer.from(JSON.stringify({type:'webauthn.create',challenge:opts.challenge,origin,crossOrigin:true}));
+  await assert.rejects(a.verifyRegistration(withClient(embedded),opts.challenge));
   const get=await a.authenticationOptions();
   const cd=client('webauthn.get',get.challenge),ad=data(0x05,1);
   const signature=sign('sha256',Buffer.concat([ad,hash(cd)]),privateKey);
   const assertion={id:id64,rawId:id64,type:'public-key',clientExtensionResults:{},response:{authenticatorData:b64(ad),clientDataJSON:b64(cd),signature:b64(signature),userHandle:b64(handle)}};
   assert.equal((await a.verifyAuthentication(assertion,get.challenge,info.credential)).newCounter,1);
+  await assert.rejects(a.verifyAuthentication(assertion,get.challenge,{...info.credential,id:other}));
+  await assert.rejects(a.verifyAuthentication(assertion,get.challenge,{...info.credential,counter:1}));
   await assert.rejects(a.verifyAuthentication(assertion,b64(randomBytes(32)),info.credential));
   const wrongOrigin={...assertion,response:{...assertion.response,clientDataJSON:b64(client('webauthn.get',get.challenge,'https://evil.example.test'))}};
   await assert.rejects(a.verifyAuthentication(wrongOrigin,get.challenge,info.credential));
@@ -48,4 +60,12 @@ test('synthetic ES256 passkey registration and signed assertion',async()=>{
 });
 test('RP config must use a trusted matching origin',()=>{
   assert.throws(()=>createPasskeyAdapter({rpID,rpName:'Synthetic',origins:['https://other.test']}));
+});
+test('only an omitted allowlist requests discoverable authentication',async()=>{
+  const a=createPasskeyAdapter({rpID,rpName:'Synthetic',origins:[origin]});
+  assert.equal((await a.authenticationOptions()).allowCredentials,undefined);
+  const id=b64(randomBytes(32));
+  assert.deepEqual((await a.authenticationOptions([{id}])).allowCredentials,[{id,type:'public-key'}]);
+  await assert.rejects(a.authenticationOptions([]));
+  await assert.rejects(a.authenticationOptions(null));
 });

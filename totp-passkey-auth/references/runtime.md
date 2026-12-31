@@ -1,6 +1,6 @@
 # Direct application integration
 
-The included JavaScript modules are portable server-side runtime building blocks, not a remote authentication service. Each application supplies its own accounts, sessions, secure storage and secret keys. Import the module from the skill folder or install the accompanying repository as a local Node.js package.
+Use the JavaScript examples on Node.js 22+ servers. Each application supplies its own accounts, sessions, secure storage and secret keys. The package imports below assume the repository is installed as a Node.js dependency. Installing only the skill leaves these imports unresolved. In that case copy the desired helper into the server project and import it by relative path. [totp.cjs](../assets/totp.cjs) uses Node built-ins. [passkey-adapter.mjs](../assets/passkey-adapter.mjs) requires `@simplewebauthn/server` (tested with 14.2.1) installed in the server project.
 
 ```js
 // CommonJS, server only
