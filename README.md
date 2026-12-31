@@ -146,6 +146,20 @@ The [TOTP tests](totp-passkey-auth/assets/totp.test.cjs) and [passkey tests](tot
 - [W3C Web Authentication](https://www.w3.org/TR/webauthn-3/)
 - [SimpleWebAuthn Server](https://simplewebauthn.dev/docs/packages/server)
 
+## GitHub Packages
+
+For projects that use npm, [configure GitHub Packages authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages) with `read:packages`. Add this scope to your project’s `.npmrc` and keep credentials in your user configuration.
+
+~~~ini
+@matin-lauds:registry=https://npm.pkg.github.com
+~~~
+
+~~~sh
+npm install @matin-lauds/totp-passkey-auth
+~~~
+
+For this installation, replace `totp-passkey-auth` in the module imports with `@matin-lauds/totp-passkey-auth`. Keep any subpath such as `/totp` unchanged. To install the skill manually, copy `node_modules/@matin-lauds/totp-passkey-auth/totp-passkey-auth/` into your agent’s skills directory. You can also [download a release ZIP](https://github.com/matin-lauds/TOTP-Passkey-Auth/releases) without registry credentials.
+
 ## License
 
 [Noncommercial License 1.0](LICENSE) · Copyright © 2026 Amireux ([@matin-lauds](https://github.com/matin-lauds)).
